@@ -1,6 +1,62 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<style>
+  :root {
+    --rsl-bg-deep: #090c14;
+    --rsl-card-bg: rgba(16, 21, 34, 0.84);
+    --rsl-border-gold: rgba(212, 168, 83, 0.32);
+    --rsl-gold-glow: rgba(212, 168, 83, 0.16);
+    --rsl-arcane-glow: rgba(78, 108, 214, 0.20);
+    --rsl-text-main: #f1f4fa;
+    --rsl-text-muted: #9aa6c0;
+  }
+
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    color: var(--rsl-text-main);
+    background-color: var(--rsl-bg-deep);
+    /* Многослойный фон: золотое свечение сверху, магическое сбоку, тонкая сетка и текстура */
+    background-image:
+      radial-gradient(ellipse 85% 45% at 50% -5%, var(--rsl-gold-glow), transparent 70%),
+      radial-gradient(ellipse 65% 55% at 90% 100%, var(--rsl-arcane-glow), transparent 65%),
+      radial-gradient(ellipse 55% 45% at 10% 85%, rgba(138, 82, 209, 0.12), transparent 65%),
+      repeating-linear-gradient(
+        45deg,
+        rgba(212, 168, 83, 0.025) 0px,
+        rgba(212, 168, 83, 0.025) 1px,
+        transparent 1px,
+        transparent 18px
+      ),
+      linear-gradient(180deg, #0d121f 0%, #080a11 100%);
+    background-repeat: no-repeat;
+  }
+
+  /* Полупрозрачные карточки со стеклянным размытием поверх фона */
+  .container, .widget, .card, .calendar-box, [class*="box"], [class*="panel"] {
+    background: var(--rsl-card-bg) !important;
+    border: 1px solid var(--rsl-border-gold) !important;
+    box-shadow:
+      0 12px 32px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 224, 150, 0.12) !important;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  /* Акцентные кнопки под стиль Raid */
+  button, .btn, a[download] {
+    background: linear-gradient(180deg, rgba(35, 44, 68, 0.92), rgba(20, 26, 42, 0.96)) !important;
+    border: 1px solid rgba(212, 168, 83, 0.38) !important;
+    color: #f5e6c4 !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  button:hover, .btn:hover, a[download]:hover {
+    border-color: rgba(235, 192, 102, 0.75) !important;
+    box-shadow: 0 0 12px rgba(212, 168, 83, 0.25);
+  }
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Таймер CvC (09:00 UTC) — Raid: Shadow Legends</title>
