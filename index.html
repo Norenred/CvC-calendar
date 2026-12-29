@@ -1,62 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<style>
-  :root {
-    --rsl-bg-deep: #090c14;
-    --rsl-card-bg: rgba(16, 21, 34, 0.84);
-    --rsl-border-gold: rgba(212, 168, 83, 0.32);
-    --rsl-gold-glow: rgba(212, 168, 83, 0.16);
-    --rsl-arcane-glow: rgba(78, 108, 214, 0.20);
-    --rsl-text-main: #f1f4fa;
-    --rsl-text-muted: #9aa6c0;
-  }
-
-  html, body {
-    margin: 0;
-    min-height: 100%;
-    color: var(--rsl-text-main);
-    background-color: var(--rsl-bg-deep);
-    /* Многослойный фон: золотое свечение сверху, магическое сбоку, тонкая сетка и текстура */
-    background-image:
-      radial-gradient(ellipse 85% 45% at 50% -5%, var(--rsl-gold-glow), transparent 70%),
-      radial-gradient(ellipse 65% 55% at 90% 100%, var(--rsl-arcane-glow), transparent 65%),
-      radial-gradient(ellipse 55% 45% at 10% 85%, rgba(138, 82, 209, 0.12), transparent 65%),
-      repeating-linear-gradient(
-        45deg,
-        rgba(212, 168, 83, 0.025) 0px,
-        rgba(212, 168, 83, 0.025) 1px,
-        transparent 1px,
-        transparent 18px
-      ),
-      linear-gradient(180deg, #0d121f 0%, #080a11 100%);
-    background-repeat: no-repeat;
-  }
-
-  /* Полупрозрачные карточки со стеклянным размытием поверх фона */
-  .container, .widget, .card, .calendar-box, [class*="box"], [class*="panel"] {
-    background: var(--rsl-card-bg) !important;
-    border: 1px solid var(--rsl-border-gold) !important;
-    box-shadow:
-      0 12px 32px rgba(0, 0, 0, 0.55),
-      inset 0 1px 0 rgba(255, 224, 150, 0.12) !important;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-  }
-
-  /* Акцентные кнопки под стиль Raid */
-  button, .btn, a[download] {
-    background: linear-gradient(180deg, rgba(35, 44, 68, 0.92), rgba(20, 26, 42, 0.96)) !important;
-    border: 1px solid rgba(212, 168, 83, 0.38) !important;
-    color: #f5e6c4 !important;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
-  button:hover, .btn:hover, a[download]:hover {
-    border-color: rgba(235, 192, 102, 0.75) !important;
-    box-shadow: 0 0 12px rgba(212, 168, 83, 0.25);
-  }
-</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Таймер CvC (09:00 UTC) — Raid: Shadow Legends</title>
@@ -126,13 +70,6 @@
     font-size: 0.8rem;
     color: #cbd5e1;
   }
-  .actions-bar {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-  }
   .controls {
     display: flex;
     justify-content: space-between;
@@ -154,12 +91,6 @@
     transition: background 0.15s;
   }
   button:hover { background: #334155; }
-  button.primary {
-    background: rgba(59, 130, 246, 0.2);
-    border-color: var(--kv);
-    color: #93c5fd;
-  }
-  button.primary:hover { background: rgba(59, 130, 246, 0.35); }
   .calendar-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -225,11 +156,6 @@
     <div id="countdown" class="countdown">00д 00ч 00м 00с</div>
     <div id="subInfo" class="sub-info"></div>
     <div id="tzInfo" class="tz-badge"></div>
-
-    <div class="actions-bar hide-in-compact">
-      <button class="primary" onclick="downloadICS()">📅 Скачать .ics (на 1 год)</button>
-      <button onclick="copyIframeCode()">🔗 Код для сайта (iframe)</button>
-    </div>
   </div>
 
   <div class="controls hide-in-compact" style="display: flex;">
@@ -422,63 +348,6 @@
   function goToday() {
     viewDate = new Date();
     renderCalendar();
-  }
-
-  function downloadICS() {
-    const nowMs = Date.now();
-    const startIdx = Math.max(0, Math.floor((nowMs - ANCHOR_UTC_MS - DURATION_MS) / CYCLE_MS));
-    const toICSDate = ms => new Date(ms).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-
-    let ics = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Raid CvC Timer//RU',
-      'CALSCALE:GREGORIAN',
-      'METHOD:PUBLISH'
-    ];
-
-    for (let i = startIdx; i < startIdx + 26; i++) {
-      const sMs = ANCHOR_UTC_MS + i * CYCLE_MS;
-      const eMs = sMs + DURATION_MS;
-      const isKV = i % 2 === 0;
-      const summary = isKV ? 'Raid CvC: КВ (Без личных наград)' : 'Raid CvC: ЛКВ (С личными наградами)';
-
-      ics.push(
-        'BEGIN:VEVENT',
-        `UID:raid-cvc-${i}@cvctimer`,
-        `DTSTAMP:${toICSDate(nowMs)}`,
-        `DTSTART:${toICSDate(sMs)}`,
-        `DTEND:${toICSDate(eMs)}`,
-        `SUMMARY:${summary}`,
-        'DESCRIPTION:Турнир Кланов (Клан против Клана) в Raid: Shadow Legends. Старт в 09:00 UTC.',
-        'BEGIN:VALARM',
-        'TRIGGER:-PT1H',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:Через 1 час старт ${summary}`,
-        'END:VALARM',
-        'END:VEVENT'
-      );
-    }
-
-    ics.push('END:VCALENDAR');
-
-    const blob = new Blob([ics.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'raid-cvc-schedule.ics';
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function copyIframeCode() {
-    const baseUrl = window.location.href.split('?')[0];
-    const code = `<iframe src="${baseUrl}?compact=1" width="100%" height="230" frameborder="0" style="border-radius:12px;"></iframe>`;
-    navigator.clipboard.writeText(code).then(() => {
-      alert('Код iframe для компактного виджета скопирован в буфер обмена!');
-    }).catch(() => {
-      prompt('Скопируйте код для вставки на сайт:', code);
-    });
   }
 
   document.getElementById('tzInfo').textContent = getUserTimezoneLabel();
