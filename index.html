@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Таймер CvC (09:00 UTC) — Raid: Shadow Legends</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --kv: #3b82f6;
+    --lkv: #eab308;
+    --border: #334155;
+  }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  body.compact {
+    padding: 8px;
+    background: transparent;
+  }
+  .container { max-width: 560px; width: 100%; }
+  .timer-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 18px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+  }
+  body.compact .timer-box {
+    margin-bottom: 0;
+    padding: 16px;
+  }
+  .status-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 12px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .badge-kv { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid var(--kv); }
+  .badge-lkv { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid var(--lkv); }
+  .countdown {
+    font-size: 2.1rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    margin: 6px 0;
+  }
+  body.compact .countdown { font-size: 1.8rem; }
+  .sub-info { color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+  .tz-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 4px 10px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 6px;
+    font-size: 0.8rem;
+    color: #cbd5e1;
+  }
+  .actions-bar {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .nav-group { display: flex; gap: 6px; }
+  button {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.82rem;
+    transition: background 0.15s;
+  }
+  button:hover { background: #334155; }
+  button.primary {
+    background: rgba(59, 130, 246, 0.2);
+    border-color: var(--kv);
+    color: #93c5fd;
+  }
+  button.primary:hover { background: rgba(59, 130, 246, 0.35); }
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    background: var(--card);
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .day-name {
+    text-align: center;
+    font-weight: 700;
+    color: var(--muted);
+    padding-bottom: 4px;
+    font-size: 0.75rem;
+  }
+  .day {
+    min-height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    position: relative;
+  }
+  .day.empty { border: none; min-height: 0; }
+  .day.today { outline: 2px solid #22c55e; }
+  .day.event-kv { background: rgba(59, 130, 246, 0.25); border-color: var(--kv); }
+  .day.event-lkv { background: rgba(234, 179, 8, 0.25); border-color: var(--lkv); }
+  .tag {
+    font-size: 0.62rem;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 3px;
+    align-self: flex-start;
+    line-height: 1.2;
+  }
+  .tag-kv { background: var(--kv); color: #fff; }
+  .tag-lkv { background: var(--lkv); color: #000; }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 12px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .hide-in-compact { display: block; }
+  body.compact .hide-in-compact { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="timer-box">
+    <div id="badge" class="status-badge">Загрузка...</div>
+    <div id="title" style="font-size: 1.05rem; font-weight: 600;"></div>
+    <div id="countdown" class="countdown">00д 00ч 00м 00с</div>
+    <div id="subInfo" class="sub-info"></div>
+    <div id="tzInfo" class="tz-badge"></div>
+
+    <div class="actions-bar hide-in-compact">
+      <button class="primary" onclick="downloadICS()">📅 Скачать .ics (на 1 год)</button>
+      <button onclick="copyIframeCode()">🔗 Код для сайта (iframe)</button>
+    </div>
+  </div>
+
+  <div class="controls hide-in-compact" style="display: flex;">
+    <div class="nav-group">
+      <button onclick="changeMonth(-1)">← Пред.</button>
+      <button onclick="goToday()">Сегодня</button>
+    </div>
+    <h2 id="monthLabel" style="margin: 0; font-size: 1.05rem;"></h2>
+    <button onclick="changeMonth(1)">След. →</button>
+  </div>
+
+  <div class="calendar-grid hide-in-compact" id="calendar" style="display: grid;"></div>
+
+  <div class="legend hide-in-compact" style="display: flex;">
+    <span><i class="dot" style="background: var(--kv);"></i> КВ — Без личных</span>
+    <span><i class="dot" style="background: var(--lkv);"></i> ЛКВ — С личными</span>
+    <span><i class="dot" style="border: 2px solid #22c55e; width: 6px; height: 6px;"></i> Сегодня</span>
+  </div>
+</div>
+
+<script>
+  const ANCHOR_UTC_MS = Date.UTC(2026, 11, 29, 9, 0, 0);
+  const MS_PER_HOUR = 1000 * 60 * 60;
+  const MS_PER_DAY = MS_PER_HOUR * 24;
+  const CYCLE_MS = 14 * MS_PER_DAY;
+  const DURATION_MS = 3 * MS_PER_DAY;
+
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('compact') === '1') {
+    document.body.classList.add('compact');
+  }
+
+  let viewDate = new Date();
+  if (viewDate.getTime() < ANCHOR_UTC_MS) {
+    viewDate = new Date(2026, 11, 1);
+  }
+
+  function getUserTimezoneLabel() {
+    const tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Локальное время';
+    const offsetMin = -new Date().getTimezoneOffset();
+    const sign = offsetMin >= 0 ? '+' : '-';
+    const absH = Math.floor(Math.abs(offsetMin) / 60);
+    const absM = Math.abs(offsetMin) % 60;
+    const offsetStr = `UTC${sign}${String(absH).padStart(2, '0')}:${String(absM).padStart(2, '0')}`;
+    return `Ваш часовой пояс: ${tzName} (${offsetStr})`;
+  }
+
+  function getEventForLocalDay(year, month, day) {
+    const dayStartMs = new Date(year, month, day, 0, 0, 0).getTime();
+    const dayEndMs = new Date(year, month, day + 1, 0, 0, 0).getTime();
+
+    if (dayEndMs <= ANCHOR_UTC_MS) return null;
+
+    const minCycle = Math.max(0, Math.floor((dayStartMs - ANCHOR_UTC_MS - DURATION_MS) / CYCLE_MS));
+    const maxCycle = Math.floor((dayEndMs - ANCHOR_UTC_MS) / CYCLE_MS);
+
+    for (let i = minCycle; i <= maxCycle; i++) {
+      const evStart = ANCHOR_UTC_MS + i * CYCLE_MS;
+      const evEnd = evStart + DURATION_MS;
+      if (evStart < dayEndMs && evEnd > dayStartMs) {
+        return i % 2 === 0 ? 'КВ' : 'ЛКВ';
+      }
+    }
+    return null;
+  }
+
+  function getNextOrActiveEvent(nowMs) {
+    let cycleIndex = Math.max(0, Math.floor((nowMs - ANCHOR_UTC_MS) / CYCLE_MS));
+
+    while (true) {
+      const startMs = ANCHOR_UTC_MS + cycleIndex * CYCLE_MS;
+      const endMs = startMs + DURATION_MS;
+      const type = cycleIndex % 2 === 0 ? 'КВ' : 'ЛКВ';
+
+      if (nowMs >= startMs && nowMs < endMs) {
+        return { status: 'active', type, targetMs: endMs, startMs, endMs };
+      }
+      if (nowMs < startMs) {
+        return { status: 'upcoming', type, targetMs: startMs, startMs, endMs };
+      }
+      cycleIndex++;
+    }
+  }
+
+  function formatLocalDateTime(ms) {
+    return new Date(ms).toLocaleString('ru-RU', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  function updateTimer() {
+    const nowMs = Date.now();
+    const info = getNextOrActiveEvent(nowMs);
+    const diff = info.targetMs - nowMs;
+
+    const days = Math.floor(diff / MS_PER_DAY);
+    const hours = Math.floor((diff / MS_PER_HOUR) % 24);
+    const mins = Math.floor((diff / (1000 * 60)) % 60);
+    const secs = Math.floor((diff / 1000) % 60);
+
+    const badge = document.getElementById('badge');
+    const title = document.getElementById('title');
+    const countdown = document.getElementById('countdown');
+    const subInfo = document.getElementById('subInfo');
+
+    const fullName = info.type === 'КВ' ? 'КВ (Без личных наград)' : 'ЛКВ (С личными наградами)';
+    badge.className = 'status-badge ' + (info.type === 'КВ' ? 'badge-kv' : 'badge-lkv');
+
+    if (info.status === 'active') {
+      badge.textContent = 'ИДЕТ СЕЙЧАС';
+      title.textContent = `До окончания турнира ${fullName}:`;
+    } else {
+      badge.textContent = 'ОЖИДАНИЕ ТУРНИРА';
+      title.textContent = `До старта турнира ${fullName}:`;
+    }
+
+    countdown.textContent =
+      `${String(days).padStart(2, '0')}д ${String(hours).padStart(2, '0')}ч ${String(mins).padStart(2, '0')}м ${String(secs).padStart(2, '0')}с`;
+
+    subInfo.innerHTML =
+      `Старт (ваше время): <b>${formatLocalDateTime(info.startMs)}</b><br>` +
+      `Финиш (ваше время): <b>${formatLocalDateTime(info.endMs)}</b>`;
+  }
+
+  function renderCalendar() {
+    const cal = document.getElementById('calendar');
+    const label = document.getElementById('monthLabel');
+    cal.innerHTML = '';
+
+    const year = viewDate.getFullYear();
+    const month = viewDate.getMonth();
+
+    const monthName = viewDate.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+    label.textContent = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+
+    const daysOfWeek = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+    daysOfWeek.forEach(d => {
+      const el = document.createElement('div');
+      el.className = 'day-name';
+      el.textContent = d;
+      cal.appendChild(el);
+    });
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const startOffset = firstDay === 0 ? 6 : firstDay - 1;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const today = new Date();
+
+    for (let i = 0; i < startOffset; i++) {
+      const empty = document.createElement('div');
+      empty.className = 'day empty';
+      cal.appendChild(empty);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const cellDate = new Date(year, month, d);
+      const cell = document.createElement('div');
+      cell.className = 'day';
+
+      if (cellDate.toDateString() === today.toDateString()) {
+        cell.classList.add('today');
+      }
+
+      const num = document.createElement('span');
+      num.textContent = d;
+      cell.appendChild(num);
+
+      const ev = getEventForLocalDay(year, month, d);
+      if (ev) {
+        cell.classList.add(ev === 'КВ' ? 'event-kv' : 'event-lkv');
+        const tag = document.createElement('span');
+        tag.className = 'tag ' + (ev === 'КВ' ? 'tag-kv' : 'tag-lkv');
+        tag.textContent = ev;
+        cell.appendChild(tag);
+      }
+
+      cal.appendChild(cell);
+    }
+  }
+
+  function changeMonth(delta) {
+    viewDate.setMonth(viewDate.getMonth() + delta);
+    renderCalendar();
+  }
+
+  function goToday() {
+    viewDate = new Date();
+    renderCalendar();
+  }
+
+  function downloadICS() {
+    const nowMs = Date.now();
+    const startIdx = Math.max(0, Math.floor((nowMs - ANCHOR_UTC_MS - DURATION_MS) / CYCLE_MS));
+    const toICSDate = ms => new Date(ms).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+
+    let ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Raid CvC Timer//RU',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH'
+    ];
+
+    for (let i = startIdx; i < startIdx + 26; i++) {
+      const sMs = ANCHOR_UTC_MS + i * CYCLE_MS;
+      const eMs = sMs + DURATION_MS;
+      const isKV = i % 2 === 0;
+      const summary = isKV ? 'Raid CvC: КВ (Без личных наград)' : 'Raid CvC: ЛКВ (С личными наградами)';
+
+      ics.push(
+        'BEGIN:VEVENT',
+        `UID:raid-cvc-${i}@cvctimer`,
+        `DTSTAMP:${toICSDate(nowMs)}`,
+        `DTSTART:${toICSDate(sMs)}`,
+        `DTEND:${toICSDate(eMs)}`,
+        `SUMMARY:${summary}`,
+        'DESCRIPTION:Турнир Кланов (Клан против Клана) в Raid: Shadow Legends. Старт в 09:00 UTC.',
+        'BEGIN:VALARM',
+        'TRIGGER:-PT1H',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:Через 1 час старт ${summary}`,
+        'END:VALARM',
+        'END:VEVENT'
+      );
+    }
+
+    ics.push('END:VCALENDAR');
+
+    const blob = new Blob([ics.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'raid-cvc-schedule.ics';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function copyIframeCode() {
+    const baseUrl = window.location.href.split('?')[0];
+    const code = `<iframe src="${baseUrl}?compact=1" width="100%" height="230" frameborder="0" style="border-radius:12px;"></iframe>`;
+    navigator.clipboard.writeText(code).then(() => {
+      alert('Код iframe для компактного виджета скопирован в буфер обмена!');
+    }).catch(() => {
+      prompt('Скопируйте код для вставки на сайт:', code);
+    });
+  }
+
+  document.getElementById('tzInfo').textContent = getUserTimezoneLabel();
+  renderCalendar();
+  updateTimer();
+  setInterval(updateTimer, 1000);
+</script>
+
+</body>
+</html>
